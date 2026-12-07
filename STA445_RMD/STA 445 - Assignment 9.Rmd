@@ -1,0 +1,142 @@
+---
+title: "STA 445 - Assignment  9"
+author: "Fern Chatters"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+```
+
+# Exercises
+
+## Exercise 1
+
+Setup check. Complete the account setup from the “Accounts and Free Resources” section.
+
+a) Create a short checklist in your RMD file showing each account you created and the date you created it (do not include any passwords or keys).
+
+1. GitHub Account created 11/16/26
+2. GitHub Education approved and pending on 11/18/26
+3. Google API key created on 11/18/26
+
+b) Include a screenshot showing the plan displayed on your GitHub Copilot settings page (Copilot Free or Copilot Student), and say whether your GitHub Education application is approved, pending, or not applied.
+
+![GitHub Copilot settings page](C:/Users/fchat/OneDrive/Pictures/Screenshots/Screenshot 2026-11-20 091710.png)
+
+My GitHub Education application has been approved and I am waiting for my benefits to become available after 72 hours.
+
+c) State in one sentence why you should never type your API key into an RMD file.
+
+You should never type your API key into an RMD file because you put it at risk of being stolen and used by someone else.
+
+
+## Exercise 2
+
+GitHub Copilot. Create a new R script and make sure that Copilot is active.
+
+a) Write the comment # load the alfalfa data from the faraway package and show the first six rows on its own line and press Enter. Record what Copilot suggested, and say whether you accepted it.
+
+```{r}
+# load the alfalfa data from the faraway package and show the first six rows on its own line
+data("alfalfa", package="faraway")
+head(alfalfa)
+```
+
+Copilot suggested the above lines and I accepted them.
+
+b) Using only comments as prompts, get Copilot to help you compute the mean yield for each level of inoculum. Show the final code.
+
+```{r}
+# Compute the mean yield for each level of inoculum in the alfalfa data
+alfalfa %>%
+  group_by(inoculum) %>%
+  summarise(mean_yield = mean(yield))
+```
+
+c) Write one comment that is a weak prompt and one that is a strong prompt for the same task. Show both suggestions and explain in a sentence or two why they differ.
+
+```{r}
+# Weak: Make a boxplot with the data
+ggplot(alfalfa, aes(x = inoculum, y = yield)) + geom_boxplot()
+
+# Strong: Create a boxplot of the yield column grouped by the inoculum column using ggplot2
+ggplot(alfalfa, aes(x = inoculum, y = yield)) + 
+  geom_boxplot() +
+  labs(title = "Yield by Inoculum", x = "Inoculum", y = "Yield")
+```
+
+These two sentences differ in specificity. The first prompt is very vague and gives Copilot nothing to work with. The second prompt names the data set, the variable, the plot type, and the package.
+
+
+## Exercise 3
+
+Posit Assistant. Make sure that Posit Assistant is connected to your Google Gemini key.
+
+a) Load alfalfa and ask Posit Assistant to describe each column. Copy its answer into your RMD file.
+
+```{r}
+data("alfalfa", package="faraway")
+```
+
+Posit's Answer:
+The `alfalfa` data frame contains 25 observations of 4 variables related to agricultural experimental conditions:
+
+-   **`shade`**: A factor with 5 levels ("1" through "5"), representing different levels of shading treatment applied to the plots.
+-   **`irrigation`**: A factor with 5 levels ("1" through "5"), representing different levels of irrigation treatment.
+-   **`inoculum`**: A factor with 5 levels ("A" through "E"), representing different types of bacterial inoculum applied to the alfalfa.
+-   **`yield`**: A numeric variable representing the crop yield, ranging from 24.40 to 39.10, with a mean of approximately 34.11.
+
+b) Check the answer yourself using str(alfalfa) and summary(alfalfa). Was anything in the AI’s description wrong, vague, or missing?
+
+```{r}
+str(alfalfa)
+summary(alfalfa)
+```
+
+No, nothing in the AI's description was wrong, vague, or missing. 
+
+c) Ask Posit Assistant to find which inoculant has the highest mean yield. Then verify the answer with your own dplyr code. Show both.
+
+```{r}
+# Posit's Code:
+aggregate(yield ~ inoculum, data = alfalfa, FUN = mean)
+
+# My Code:
+alfalfa %>%
+  group_by(inoculum) %>%
+  summarise(mean_yield = mean(yield))
+```
+
+Both Posit's code and my code show that Inoculant A's has the highest mean yield at 35.76.
+
+
+## Exercise 4
+
+gander. Make sure gander is installed, configured, and has a keyboard shortcut.
+
+a) Use gander to create a boxplot of yield by inoculum for alfalfa. Show the code it wrote and the resulting plot.
+
+```{r}
+# Gander's code:
+ggplot(alfalfa, aes(x = inoculum, y = yield)) + 
+  geom_boxplot()
+```
+
+b) Use gander a second time, on the selected plot code, to add axis labels and a title. Show the final code.
+
+```{r}
+ggplot(alfalfa, aes(x = inoculum, y = yield)) + 
+  geom_boxplot() +
+  labs(title = "Alfalfa Yield by Inoculum", x = "Inoculum Type", y = "Yield") +
+  geom_boxplot()
+```
+
+c) Run gander::gander_peek(). In one or two sentences, describe what information gander sent to the model in addition to your request.
+
+```{r, eval=FALSE}
+gander::gander_peek()
+```
+In addition to my request, gander sent my entire RMarkdown file to the model including everything in my global environment. Gander also sent this message to the model: "You are a helpful but terse R data scientist. When asked for code, provide only the requested code, no exposition nor backticks, unless explicitly asked. Always provide a minimal solution and refrain from unnecessary additions. Use tidyverse style and, when relevant, tidyverse packages. For example, when asked to plot something, use ggplot2, or when asked to transform data, using dplyr and/or tidyr unless explicitly instructed otherwise."

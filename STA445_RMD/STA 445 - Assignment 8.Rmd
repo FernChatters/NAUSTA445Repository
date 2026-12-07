@@ -1,0 +1,28 @@
+---
+title: "STA 445 - Assignment 8"
+author: "Fern Chatters"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Exercises
+
+## Exercise 1
+
+URL to my GitHub page: <https://github.com/FernChatters>
+
+## Exercise 2
+
+URL to my `MyFirstRepository` repository: <https://github.com/FernChatters/MyFirstRepository>
+
+## Exercise 3
+
+URL to my `ForkMe` repository: <https://github.com/FernChatters/ForkMe>
+
+## Exercise 4
+
+URL to my `HelloWorld` repository: <https://github.com/FernChatters/hello-world>

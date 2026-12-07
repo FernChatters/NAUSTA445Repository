@@ -1,0 +1,39 @@
+---
+title: "Assignment 11"
+author: "Fern Chatters"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(tidyverse)
+```
+
+a) A link to your downloadable package from GitHub.
+
+URL to my GitHub page: <https://github.com/FernChatters/Chatters445Package>
+
+b) Proper loading of your package (locally).
+
+```{r}
+library(Chatters445Package)
+```
+
+c) A graph of the Flagstaff_Weather data.
+
+```{r}
+ggplot(data = Chatters445Package::Flagstaff_Weather, aes(x = DATE, y = PRCP)) +
+  geom_point() +
+  labs(title = "Daily Precipitation in Flagstaff, AZ over Time",
+       x = "Date", y = "Precipitation (inches)")
+```
+
+d) FizzBuzz output for n = 15 and n = -15.
+
+```{r}
+Chatters445Package::FizzBuzz(15)
+# Chatters445Package::FizzBuzz(-15)
+```
+
+I can't knit and still run the FizzBuzz test with n = -15. However, when I run the second test, I get this error message: Error in Chatters445Package::FizzBuzz(-15) : Error: n cannot be negative.

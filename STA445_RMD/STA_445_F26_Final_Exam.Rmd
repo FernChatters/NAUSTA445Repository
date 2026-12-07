@@ -1,0 +1,242 @@
+---
+title: 'STA 445 Fall 2026 Final Exam'
+author: "Fern Chatters"
+date: "`r format(Sys.time(),  '%B %d, %Y')`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE, echo=FALSE, eval=TRUE, message=FALSE, warning=FALSE}
+library(tidyverse)
+library(devtools)
+library(roxygen2)
+library(testthat)
+library(usethis)
+library(rvest)
+library(stringr)
+library(tidyr)
+library(dplyr)
+library(readxl)
+library(cowplot)
+```
+
+# Exam Questions
+
+## Question 1 [25 points]
+
+I am interested in the average attendance at each World Cup dependent on the host country. We should include the average number of goals scored as well. We will work to scrape information from a Wikipedia page to produce a fully realized table of World Cup attendance information.
+
+**a.** We will need to merge several tables from the provided website. Look at the Wikipedia page: 'https://en.wikipedia.org/wiki/FIFA_World_Cup_records_and_statistics'. You will need to find three specific tables to scrape: (1) the table of tournaments that includes the year and host so we can make unique identifiers, (2) the by tournament goal scoring table that includes the year and total goals scored, and (3) attendance statistics per tournament that includes the year, matches played, and total/average attendance. There are 19 tables on the wiki page, please be clear on which tables were scraped. Provide the code for obtaining each of the tables from the Wikipedia page where the code must show clearly the *number* of the tables that were scraped (i.e. the Tournament table is table 1).
+
+```{r}
+url = 'https://en.wikipedia.org/wiki/FIFA_World_Cup_records_and_statistics'
+page <- read_html(url)
+
+Tournament_Table <-
+page %>%
+  html_nodes('table') %>%
+  .[[1]] %>%
+  html_table(header=FALSE, fill=TRUE)
+
+Goal_Scoring_Table <-
+page %>%
+  html_nodes('table') %>%
+  .[[12]] %>%
+  html_table(header=FALSE, fill=TRUE)
+
+Attendance_Table <-
+page %>%
+  html_nodes('table') %>%
+  .[[17]] %>%
+  html_table(header=FALSE, fill=TRUE)
+```
+
+**b.** Clean the data you have scraped. You will need to do major cleaning of all tables! The goal is to produce a finalized tables that includes the following columns: `Year`, `Hosts`, `Matches`, `Goals`, `Totalattendance`, and `Averageattendance`. You should calculate `Averageattendance` manually! Name the new data.frame `World_Cup` and show the `str()` when it is finalized.
+
+*Hints.*
+
+You will either need to make your own column names or properly clean the strings given for the column names (they contain special characters that should not be retained). Remove commas from numerical values and ensure that all numerical columns are properly formatted as numerical data. All variables except `Hosts` should be numerical! Remove data related to any World Cups that have not occurred and only retain the columns requested. Show the `str()` of `World_Cup` when finished. **Be mindful of special characters and be sure to clean the data properly!** Joins will be required!
+
+*Notes.*
+
+When preparing the scoring data, there were two top scorers in 1978, thus you will need to remove one of these rows to keep the data proper! You may also get two duplicates of the 2026 tournament, be sure to retain only one! (All years should only appear once). There have been 23 world cups in its history and you should have 6 columns for each!
+
+```{r}
+Tournament_Table <- Tournament_Table %>%
+  slice(-1 * 1) %>%
+  select(c(1, 2)) %>%
+  magrittr::set_colnames(c('Year', 'Hosts')) %>%
+  slice(-24) %>%
+  mutate(Year = as.numeric(Year))
+```
+
+```{r, warning = FALSE}
+Goal_Scoring_Table <- Goal_Scoring_Table %>%
+  slice(-1 * 1) %>%
+  select(c(1, 2, 3)) %>%
+  magrittr::set_colnames(c('Year', 'Matches', 'Goals')) %>%
+  slice(-c(12, 25)) %>%
+  mutate(Matches = as.numeric(Matches)) %>%
+  mutate(Goals = as.numeric(Goals)) %>%
+  mutate(Year = as.numeric(Year))
+
+Goal_Scoring_Table$Goals[23] <- 308
+```
+
+```{r, warning = FALSE}
+Attendance_Table <- Attendance_Table %>%
+  slice(-1 * 1:2) %>%
+  select(c(1, 3)) %>%
+  magrittr::set_colnames(c('Year', 'Totalattendance')) %>%
+  slice(-c(24, 25)) %>%
+  mutate(Totalattendance = str_replace_all(Totalattendance, 
+                                           pattern=',', replacement='')) %>%
+  mutate(Totalattendance = as.numeric(Totalattendance)) %>%
+  mutate(Year = as.numeric(Year))
+  
+Attendance_Table$Totalattendance[23] <- 6810966
+```
+
+```{r}
+World_Cup <- full_join(Tournament_Table, Goal_Scoring_Table)
+World_Cup <- full_join(World_Cup, Attendance_Table)
+World_Cup$Averageattendance <- round(World_Cup$Totalattendance/World_Cup$Matches, 0)
+str(World_Cup)
+```
+
+**c.** Some countries have hosted multiple World Cups. Make unique identifiers for each World Cup by pasting together the Host and Year. Create a new column named `WorldCup` that contains these unique identifiers (i.e. `1930Uruguay`). Remove any remaining spaces in the `WorldCup` names. Remove the `Hosts` and `Year` columns when finished. Relocate the columns so that the first column is the `WorldCup` column. Display the `WorldCup` column to screen when finished!
+
+```{r}
+World_Cup <- World_Cup %>%
+  mutate(WorldCup = paste(Year, Hosts)) %>%
+  mutate(WorldCup = str_replace_all(WorldCup, pattern='\\s+', replacement='')) %>%
+  select(-c(Year, Hosts)) %>%
+  relocate(WorldCup)
+World_Cup$WorldCup
+```
+
+**d.** Confirm you data is ready by displaying the `str()` of the data frame `World_Cup`. There should be 23 rows and 5 columns!
+
+```{r}
+str(World_Cup)
+```
+
+**e.** Create a column graph displaying `WorldCup` against the `Averageattendance`. Arrange the graph such that the bars are ordered by average attendance (this requires factoring `WorldCup`). Make sure the `WorldCup` identifiers are visible on the graph (i.e. you can read them). Clean up the axes such that they read `World Cup Host and Year` and `Average Attendance`. Prepare the graph as legible and clear as possible to your liking!
+
+```{r, fig.height = 22, fig.width = 30}
+ggplot(data = World_Cup, aes(x = reorder(WorldCup, Averageattendance), 
+                             y  = Averageattendance)) +
+  geom_col(fill = "darkgreen") +
+  labs(x = 'World Cup Host and Year', y ='Average Attendance', 
+       title = 'Average Attendance by World Cup') +
+  coord_flip() +
+  theme(text = element_text(size = 40))
+```
+
+
+## Question 2 [15 points]
+
+Considering the average attendance at World Cup matches got me thinking about world population.  I was able to find an excel file from the United Nations tracking estimated populations for all countries that are part of the UN.  This data is available as `World_Populations.xlsx` within the `Final Exam` assignment folder.
+
+**a.** Load the data frame the `ESTIMATES` tab.  Be sure to skip any uninformative lines.
+
+```{r}
+WorldPopulation <- read_excel('World_Population.xlsx', sheet = 'ESTIMATES', skip = 16)
+```
+
+**b.** Using regular expressions and tidyverse commands, clean the data to include only population information from `1950` to `2020` for all countries.  Remove all extra information regarding regions, subregions, income, etc.  Retain only the `Country Name` and population estimates for years `1950` to `2020`. Pivot the data into long format with three columns: `Country`, `Year`, and `Population`. Be sure `Year` is numeric (it does NOT need to be a DATE in this problem). Show the `str()` when finished.
+
+```{r}
+WorldPopulation <- WorldPopulation %>%
+  filter(Type == "Country/Area") %>% 
+  select(`Region, subregion, country or area *`, as.character(1950:2020)) %>%
+  pivot_longer(as.character(1950:2020), names_to = "Year", values_to = "Population") %>%
+  rename(Country = `Region, subregion, country or area *`) %>%
+  mutate(Year = as.numeric(Year)) %>%
+  mutate(Population = as.numeric(Population))
+
+str(WorldPopulation)
+```
+
+**c.** Create a single graphic displaying `Year` against `Population` for `Brazil`, `Mexico`, and `Italy`. Use different colors for the three countries. Axes should be clear and easy to read, add any additional flair of your choice (not a theme).
+
+```{r}
+Plot_Countries <- WorldPopulation %>%
+  filter(Country %in% c("Brazil", "Mexico", "Italy"))
+
+ggplot(data = Plot_Countries, aes(x = Year, y = Population, color = Country)) +
+  geom_line(linewidth = 1) +
+  labs(title = "Population of Brazil, Italy, and Mexico Over Time", 
+       x = "Year", y = "Population (thousands)")
+```
+
+**d.** Apply a theme of your choice to the graph in part **(c)**.
+
+```{r}
+ggplot(data = Plot_Countries, aes(x = Year, y = Population, color = Country)) +
+  geom_line(linewidth = 1) +
+  labs(title = "Population of Brazil, Italy, and Mexico Over Time", 
+       x = "Year", y = "Population (thousands)") +
+  ggthemes::theme_tufte()
+```
+
+
+## Question 3 [20 points]
+
+I want to be able to easily graph any of the UN countries given in the Excel file for Question 2.  My preference would be to just enter a country name and obtain a graph of the population from `1950` to `2020`.
+
+**a.**  Produce a function that is hard coded to use the data.frame produced in Question 2 part (b). That is, the function can use `WorldPopulation` without direct loading (it will be part of the same package) and does not need to be an input variable.  The function should only take as input a country name (as a string, i.e. 'Italy') and return the population against year graph for that country.  Name this function `CountryPopulation`. 
+
+*Hint: Wrap up what you did Question 2c into a function that returns an object that is a ggplot. Remove any options for color.  Add an option for title that uses the string that is input.  This should produce a black and white graph with the name of the country at the top.*
+
+```{r}
+CountryPopulation <- function(Country_Name)
+{
+  Plot_Country <- WorldPopulation %>%
+  filter(Country == Country_Name)
+  
+  ggplot(data = Plot_Country, aes(x = Year, y = Population)) +
+  geom_line(linewidth = 1) +
+  labs(title = Country_Name, x = "Year", y = "Population (thousands)")
+}
+```
+
+**b.** Using your function `CountryPopulation` produce graphs for `United States of America`, `Russian Federation`, `China`, and `United Kingdom`.  Store these as objects to be used in part **(c)**.  Display the graph for `United Kingdom`.
+
+```{r}
+USgraph <- CountryPopulation('United States of America')
+Russiagraph <- CountryPopulation('Russian Federation')
+Chinagraph <- CountryPopulation('China')
+UKgraph <- CountryPopulation('United Kingdom')
+UKgraph
+```
+
+**c.** Using the `cowplot` package combine the four graphs from part **(b)** into a single panel.
+
+```{r}
+plot_grid(USgraph, Russiagraph, Chinagraph, UKgraph)
+```
+
+
+## Question 4 [30 points]
+
+*This problem should be listed on the submitted PDF and provide a link to your GitHub package.*
+
+We now have some really interesting World Cup and World Population data as well as a function that allows us to view any population graphs of UN countries. Let's package this up with some additional troubleshooting. Follow the steps below and ensure you upload the package to GitHub.
+
+**a.** Initialize a new package named `YourLastNameWorldPopulation`.
+
+**b.** Add the `World_Population.xlsx` file to the `data-raw` folder.
+
+**c.** Using your cleaning script from **Question 2b**, add the cleaned version of the world population data to the package.  Call this data set `WorldPopulation`, ensure it gives only the columns as given in **Question 2b**. Make sure to document the data set.
+
+**d.** Using similar steps for `World_Population` add the `World_Cup` data, with documentation, to your package.
+
+**e.** Add to your package the function `CountryPopulation`.  Be sure to include a description for the documentation.
+
+**f.** Add a unit test to the package to check if a country name entered is in the cleaned data file `WorldPopulation`.  If the country is not present, then the function `CountryPopulation` should return an error.
+
+**g.** Compile your package and upload to GitHub within the repository `YourLastNameWorldPopulation`. 
+
+**h.** As a solution to Question 4, provide the link to your GitHub package. The package should be able to install directly from GitHub to receive credit for this question.
+
+ChattersWorldPopulation GitHub repository link: <https://github.com/FernChatters/ChattersWorldPopulation>
